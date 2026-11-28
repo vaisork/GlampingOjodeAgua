@@ -870,8 +870,9 @@ h1{
         <option value="0">Sin mascota</option>
         <option value="1">1 mascota chica o mediana</option>
         <option value="2">2 mascotas chicas o medianas</option>
+        <option value="grande">Mascota grande (tarifa a convenir)</option>
       </select>
-      <p id="mascotasInfo" class="form-hint">Pet friendly: $150 MXN por estancia para 1 o 2 mascotas chicas o medianas. No admitimos mascotas grandes ni más de dos. <a href="condiciones.html#mascotas" class="consent-policy-link">Reglamento de mascotas</a>.</p>
+      <p id="mascotasInfo" class="form-hint">Pet friendly: $150 MXN por estancia para 1 o 2 mascotas chicas o medianas. Mascotas grandes: tarifa a convenir, escríbenos antes de reservar. <a href="condiciones.html#mascotas" class="consent-policy-link">Reglamento de mascotas</a>.</p>
     </div>
 
     <div class="booking-summary-card">
@@ -1027,7 +1028,8 @@ function actualizarEstadoCheckout(){
     const PRECIO_NOCHE = 750;
     const mascotas = document.getElementById('reservaMascotas').value;
     const conMascotas = mascotas !== '0';
-    const cargoMascotas = conMascotas ? CARGO_MASCOTAS_POR_ESTANCIA : 0;
+    const grande = mascotas === 'grande';
+    const cargoMascotas = conMascotas && !grande ? CARGO_MASCOTAS_POR_ESTANCIA : 0;
     const total = noches * PRECIO_NOCHE + cargoMascotas;
 
     const elEntrada = document.getElementById('resumenEntrada');
@@ -1041,8 +1043,8 @@ function actualizarEstadoCheckout(){
     if(elNoches) elNoches.textContent = noches + (noches === 1 ? ' noche × $750 MXN' : ' noches × $750 MXN');
     const filaMascotas = document.getElementById('resumenMascotas');
     filaMascotas.style.display = conMascotas ? 'block' : 'none';
-    filaMascotas.textContent = 'Mascotas: $' + cargoMascotas.toLocaleString('es-MX') + ' MXN en total';
-    document.getElementById('resumenTotalEtiqueta').textContent = conMascotas ? 'Total estimado:' : 'Total calculado:';
+    filaMascotas.textContent = grande ? 'Mascota grande: tarifa a convenir con el equipo' : 'Mascotas: $' + cargoMascotas.toLocaleString('es-MX') + ' MXN en total';
+    document.getElementById('resumenTotalEtiqueta').textContent = grande ? 'Subtotal hospedaje:' : (conMascotas ? 'Total estimado:' : 'Total calculado:');
     document.getElementById('resumenModalidad').textContent = conMascotas ? 'Confirma por WhatsApp' : 'Pago completo';
     document.getElementById('btnWhatsappCheckout').textContent = conMascotas ? 'Consultar reserva con mascotas por WhatsApp' : 'Reservar por WhatsApp';
     const botonPago = document.getElementById('btnApartarOnline');
@@ -1309,7 +1311,8 @@ function abrirWhatsApp(){
   }
   const mascotas = document.getElementById('reservaMascotas').value;
   if(fechaEntrada && fechaSalida && mascotas !== '0'){
-    mensaje += '\nMascotas chicas o medianas: ' + mascotas +
+    mensaje += mascotas === 'grande' ? '\nViajo con mascota grande: ¿me confirman la tarifa?' :
+      '\nMascotas chicas o medianas: ' + mascotas +
       '\nCargo de mascotas: $' + CARGO_MASCOTAS_POR_ESTANCIA.toLocaleString('es-MX') + ' MXN por estancia.';
   }
   mensaje += '\n\n¿Me pueden confirmar disponibilidad y precio?';

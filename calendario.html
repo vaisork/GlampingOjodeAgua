@@ -864,6 +864,16 @@ h1{
       <p>Reserva por WhatsApp o aparta en línea con Mercado Pago. Para pagar en línea, completa tus datos.</p>
     </div>
 
+    <div class="form-group">
+      <label for="reservaMascotas" class="form-label">¿Viajas con mascotas?</label>
+      <select id="reservaMascotas" class="form-input" aria-describedby="mascotasInfo">
+        <option value="0">Sin mascota</option>
+        <option value="1">1 mascota chica o mediana</option>
+        <option value="2">2 mascotas chicas o medianas</option>
+      </select>
+      <p id="mascotasInfo" class="form-hint">Pet friendly: $150 MXN por estancia para 1 o 2 mascotas chicas o medianas. No admitimos mascotas grandes ni más de dos. <a href="condiciones.html#mascotas" class="consent-policy-link">Reglamento de mascotas</a>.</p>
+    </div>
+
     <div class="booking-summary-card">
       <div class="summary-dates-grid">
         <div class="summary-col">
@@ -878,14 +888,15 @@ h1{
       <div class="summary-pricing">
         <div class="pricing-row">
           <span id="resumenNoches">0 noches × $750 MXN</span>
-          <span>Pago completo</span>
+          <span id="resumenModalidad">Pago completo</span>
         </div>
+        <div class="pricing-row" id="resumenMascotas" style="display:none;"></div>
         <div class="pricing-total-row">
-          <span>Total calculado:</span>
+          <span id="resumenTotalEtiqueta">Total calculado:</span>
           <strong id="resumenTotal" class="pricing-total">$0 MXN</strong>
         </div>
       </div>
-      <div class="apartado-pill">
+      <div id="apartadoOnlineInfo" class="apartado-pill">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         <span>15 minutos de apartado al iniciar el pago</span>
       </div>
@@ -999,6 +1010,8 @@ function fechaBonita(dateStr){
   });
 }
 
+const CARGO_MASCOTAS_POR_ESTANCIA = 150;
+
 function actualizarEstadoCheckout(){
   const defaultCopy = document.getElementById('actionDefaultCopy');
   const defaultButtons = document.getElementById('actionDefaultButtons');
@@ -1011,7 +1024,10 @@ function actualizarEstadoCheckout(){
       (parseLocalDate(fechaSalida) - parseLocalDate(fechaEntrada)) / 86400000
     );
     const PRECIO_NOCHE = 750;
-    const total = noches * PRECIO_NOCHE;
+    const mascotas = document.getElementById('reservaMascotas').value;
+    const conMascotas = mascotas !== '0';
+    const cargoMascotas = conMascotas ? CARGO_MASCOTAS_POR_ESTANCIA : 0;
+    const total = noches * PRECIO_NOCHE + cargoMascotas;
 
     const elEntrada = document.getElementById('resumenEntrada');
     const elSalida = document.getElementById('resumenSalida');
@@ -1022,6 +1038,16 @@ function actualizarEstadoCheckout(){
     if(elEntrada) elEntrada.textContent = fechaBonita(fechaEntrada);
     if(elSalida) elSalida.textContent = fechaBonita(fechaSalida);
     if(elNoches) elNoches.textContent = noches + (noches === 1 ? ' noche × $750 MXN' : ' noches × $750 MXN');
+    const filaMascotas = document.getElementById('resumenMascotas');
+    filaMascotas.style.display = conMascotas ? 'block' : 'none';
+    filaMascotas.textContent = 'Mascotas: $' + cargoMascotas.toLocaleString('es-MX') + ' MXN en total';
+    document.getElementById('resumenTotalEtiqueta').textContent = conMascotas ? 'Total estimado:' : 'Total calculado:';
+    document.getElementById('resumenModalidad').textContent = conMascotas ? 'Confirma por WhatsApp' : 'Pago completo';
+    document.getElementById('btnWhatsappCheckout').textContent = conMascotas ? 'Consultar reserva con mascotas por WhatsApp' : 'Reservar por WhatsApp';
+    const botonPago = document.getElementById('btnApartarOnline');
+    botonPago.style.display = conMascotas ? 'none' : '';
+    botonPago.disabled = conMascotas;
+    document.getElementById('apartadoOnlineInfo').style.display = conMascotas ? 'none' : '';
     if(elTotal) elTotal.textContent = '$' + total.toLocaleString('es-MX') + ' MXN';
     if(elBtnTexto) elBtnTexto.textContent = 'Apartar y pagar con Mercado Pago · $' + total.toLocaleString('es-MX') + ' MXN';
 
@@ -1280,12 +1306,18 @@ function abrirWhatsApp(){
     mensaje += '\nSalida: ' + fechaBonita(fechaSalida) +
       '\nEstancia: ' + noches + (noches === 1 ? ' noche' : ' noches');
   }
+  const mascotas = document.getElementById('reservaMascotas').value;
+  if(fechaEntrada && fechaSalida && mascotas !== '0'){
+    mensaje += '\nMascotas chicas o medianas: ' + mascotas +
+      '\nCargo de mascotas: $' + CARGO_MASCOTAS_POR_ESTANCIA.toLocaleString('es-MX') + ' MXN por estancia.';
+  }
   mensaje += '\n\n¿Me pueden confirmar disponibilidad y precio?';
   window.open('https://wa.me/525653967952?text=' + encodeURIComponent(mensaje), '_blank');
 }
 
 document.getElementById('btnWhatsapp').addEventListener('click', abrirWhatsApp);
 document.getElementById('btnWhatsappCheckout').addEventListener('click', abrirWhatsApp);
+document.getElementById('reservaMascotas').addEventListener('change', actualizarEstadoCheckout);
 document.getElementById('btnApartarOnline').addEventListener('click', ()=>{
   const form = document.getElementById('formReserva');
   form.style.display = 'flex';
@@ -1447,6 +1479,11 @@ function inicializarFormularioReserva(){
 
     if(!fechaEntrada || !fechaSalida){
       mostrarError('Por favor selecciona tus fechas de entrada y salida en el calendario.');
+      return;
+    }
+
+    if(document.getElementById('reservaMascotas').value !== '0'){
+      mostrarError('Para reservar con mascotas, confirma el cargo y la disponibilidad por WhatsApp.');
       return;
     }
 

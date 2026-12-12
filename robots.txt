@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /automatizaciones/
+
+Sitemap: https://glampingojodeagua.mx/sitemap.xml
